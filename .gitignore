@@ -1,0 +1,67 @@
+# Firebase
+.firebase/
+.firebaserc
+firebase-debug.log
+firebase-debug.*.log
+
+# Firebase Functions
+firebase-functions/lib/
+firebase-functions/node_modules/
+
+# Flutter/Dart
+mobile-app/.dart_tool/
+mobile-app/.flutter-plugins
+mobile-app/.flutter-plugins-dependencies
+mobile-app/.packages
+mobile-app/.pub-cache/
+mobile-app/.pub/
+mobile-app/build/
+mobile-app/ios/
+mobile-app/macos/
+mobile-app/windows/
+mobile-app/linux/
+mobile-app/web/
+
+# React/Node
+web-dashboard/node_modules/
+web-dashboard/dist/
+web-dashboard/build/
+web-dashboard/.env
+web-dashboard/.env.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets and Keys
+*.pem
+*.key
+serviceAccountKey.json
+google-services.json
+GoogleService-Info.plist
+
+# Environment variables
+.env
+.env.local
+.env.production
+.env.development
+
+# Logs
+*.log
+logs/
+
+# Testing
+coverage/
+*.coverage
+
+# Build artifacts
+*.apk
+*.aab
+*.ipa

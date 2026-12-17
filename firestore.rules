@@ -1,0 +1,161 @@
+rules_version = '2';
+
+/**
+ * EthioLingo Firestore Security Rules
+ * 
+ * These rules replace the custom API authorization layer.
+ * They enforce all access control at the database level.
+ */
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ==========================================
+    // HELPER FUNCTIONS
+    // ==========================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRole(role) {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/adminRoles/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/adminRoles/$(request.auth.uid)).data.roleName == role &&
+             get(/databases/$(database)/documents/adminRoles/$(request.auth.uid)).data.isActive == true;
+    }
+
+    function isSuperAdmin() {
+      return hasRole('superAdmin');
+    }
+
+    function isContentManager() {
+      return hasRole('contentManager') || isSuperAdmin();
+    }
+
+    // ==========================================
+    // USER COLLECTIONS
+    // ==========================================
+
+    // users collection - Basic user accounts
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if false; // Only Cloud Functions can write
+    }
+
+    // learnerProfiles collection - Learner-specific data
+    match /learnerProfiles/{profileId} {
+      allow read: if isAuthenticated() && 
+                     (resource.data.userId == request.auth.uid || isSuperAdmin());
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // ==========================================
+    // CONTENT COLLECTIONS (PUBLIC READ)
+    // ==========================================
+
+    // languages collection
+    match /languages/{languageId} {
+      allow read: if true; // Public read
+      allow write: if isContentManager();
+    }
+
+    // levels collection
+    match /levels/{levelId} {
+      allow read: if true; // Public read
+      allow write: if isContentManager();
+    }
+
+    // units collection
+    match /units/{unitId} {
+      allow read: if true; // Public read
+      allow write: if isContentManager();
+    }
+
+    // lessons collection - Only published lessons are publicly readable
+    match /lessons/{lessonId} {
+      allow read: if resource.data.status == 'published' || isContentManager();
+      allow create: if isContentManager();
+      allow update: if isContentManager() &&
+                       (resource.data.status == 'draft' || 
+                        resource.data.status == 'rejected' ||
+                        isSuperAdmin());
+      allow delete: if isSuperAdmin();
+    }
+
+    // exercises collection
+    match /exercises/{exerciseId} {
+      allow read: if true; // Read if parent lesson is published (checked in app)
+      allow write: if isContentManager();
+    }
+
+    // audioAssets collection
+    match /audioAssets/{audioId} {
+      allow read: if true; // Public read
+      allow create: if isContentManager();
+      allow delete: if isSuperAdmin();
+    }
+
+    // ==========================================
+    // PROGRESS COLLECTIONS
+    // ==========================================
+
+    // enrollments collection
+    match /enrollments/{enrollmentId} {
+      allow read: if isAuthenticated() &&
+                     (resource.data.profileId == request.auth.uid || isSuperAdmin());
+      allow create: if isAuthenticated() && request.resource.data.profileId == request.auth.uid;
+      allow update: if isAuthenticated() && resource.data.profileId == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // lessonProgress collection
+    match /lessonProgress/{progressId} {
+      allow read: if isAuthenticated() &&
+                     (resource.data.profileId == request.auth.uid || isSuperAdmin());
+      allow write: if false; // Only Cloud Functions can write
+    }
+
+    // xpTransactions collection
+    match /xpTransactions/{transactionId} {
+      allow read: if isAuthenticated() &&
+                     (resource.data.profileId == request.auth.uid || isSuperAdmin());
+      allow write: if false; // Only Cloud Functions can write
+    }
+
+    // streaks collection
+    match /streaks/{profileId} {
+      allow read: if isAuthenticated() && 
+                     (profileId == request.auth.uid || isSuperAdmin());
+      allow write: if false; // Only Cloud Functions can write
+    }
+
+    // ==========================================
+    // ADMIN COLLECTIONS
+    // ==========================================
+
+    // contentSubmissions collection
+    match /contentSubmissions/{submissionId} {
+      allow read: if isContentManager();
+      allow write: if false; // Only Cloud Functions can write
+    }
+
+    // adminRoles collection
+    match /adminRoles/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if false; // Only Cloud Functions can write
+    }
+
+    // auditLogs collection
+    match /auditLogs/{logId} {
+      allow read: if isSuperAdmin();
+      allow write: if false; // Only Cloud Functions can write
+    }
+  }
+}

@@ -1,0 +1,21 @@
+# Compiled JavaScript files
+lib/
+
+# Dependencies
+node_modules/
+
+# Logs
+*.log
+
+# Firebase cache
+.firebase/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
